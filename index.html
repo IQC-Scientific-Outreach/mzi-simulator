@@ -217,7 +217,7 @@
     clip:rect(0 0 0 0); white-space:nowrap; border:0; }
   /* :focus-visible only matches keyboard focus, so mouse users never see these rings. */
   .bank-tile:focus-visible, .btn:focus-visible, .bs-btn:focus-visible,
-  .mode-switch button:focus-visible, .kbd-toggle input:focus-visible{
+  .mode-switch button:focus-visible{
     outline: 3px solid var(--crimson); outline-offset: 2px; }
   .hit-area:focus, .mod-icon:focus{ outline: none; }
   /* Waves are pure decoration: let clicks/taps landing exactly on a wave line fall through to the
@@ -226,7 +226,6 @@
   /* Keyboard mode: drop zones and placed pieces become tab stops with a clear focus marker. */
   .kbd-mode .hit-area:focus{ fill: rgba(156,28,51,0.10); stroke: var(--crimson); stroke-width: 3; stroke-dasharray: 7 5; }
   .kbd-mode .mod-icon:focus{ filter: drop-shadow(0 0 2px var(--crimson)) drop-shadow(0 0 2px var(--crimson)); }
-  .kbd-toggle{ display:flex; align-items:center; gap:6px; margin-top:14px; font-size:12.5px; color:var(--ink-soft); cursor:pointer; }
 
   @media (prefers-reduced-motion: reduce){
     .pulse{ animation: none; }
@@ -1743,10 +1742,8 @@
       <div id="firework-panel" aria-live="polite"></div>
       <div class="btn-row"><button class="btn" id="clear-btn">Clear inserted pieces</button></div>
       <div class="result-box"><div id="free-readout" aria-live="polite" style="font-size:13.5px; color:var(--ink-soft);"></div></div>
-      <label class="kbd-toggle"><input type="checkbox" id="kbd-mode-toggle" ${keyboardMode ? "checked" : ""}> Keyboard mode</label>
     `;
     document.getElementById("clear-btn").addEventListener("click", clearFree);
-    document.getElementById("kbd-mode-toggle").addEventListener("change", (e)=> setKeyboardMode(e.target.checked));
     document.getElementById("complexity-basic").addEventListener("click", ()=> setComplexity("basic"));
     document.getElementById("complexity-advanced").addEventListener("click", ()=> setComplexity("advanced"));
     renderPhotonRow();
@@ -2297,8 +2294,12 @@
   }
 
   // Keyboard mode turns the diagram's paths and placed pieces into tab stops and swaps in keyboard
-  // instructions. Off by default so mouse/touch behaviour is exactly as before; it also switches on
-  // automatically the first time someone picks up a piece with the keyboard.
+  // instructions. Off by default so mouse/touch behaviour is exactly as before; it switches on
+  // automatically at the first Tab key press, or when someone picks up a piece with the keyboard.
+  // Keyboard mode switches on by itself the first time the Tab key is pressed (there is no
+  // checkbox): mouse and touch users never see it, keyboard users get it without having to find it.
+  document.addEventListener("keydown", (e)=>{ if(e.key === "Tab" && !keyboardMode) setKeyboardMode(true); });
+
   function setKeyboardMode(on){
     keyboardMode = on;
     document.body.classList.toggle("kbd-mode", on);
@@ -2319,8 +2320,6 @@
     renderInterferenceOverlay();
     const hint = document.getElementById("bank-hint");
     if(hint) hint.textContent = on ? KBD_BANK_HINT : DEFAULT_BANK_HINT;
-    const box = document.getElementById("kbd-mode-toggle");
-    if(box) box.checked = on;
     announce(on ? "Keyboard mode on." : "Keyboard mode off.");
   }
 
